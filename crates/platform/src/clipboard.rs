@@ -4,10 +4,11 @@ use unikvm_core::clipboard::Content;
 
 #[cfg(target_os = "windows")]
 mod cf_html;
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 mod imaging;
 #[cfg(target_os = "macos")]
 mod macos;
-#[cfg(any(target_os = "windows", target_os = "macos", test))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux", test))]
 mod paste;
 #[cfg(target_os = "windows")]
 mod windows;
@@ -16,7 +17,7 @@ mod windows;
 pub(crate) use macos::file_paths;
 #[cfg(target_os = "macos")]
 pub use macos::{Clipboard, open_source, staging_directory};
-#[cfg(any(target_os = "windows", target_os = "macos", test))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux", test))]
 pub use paste::PasteRequests;
 #[cfg(all(feature = "windows-file-drop", target_os = "windows"))]
 pub(crate) use windows::read_drop;
@@ -34,3 +35,8 @@ pub enum WriteOutcome {
     Changed,
     Unsupported,
 }
+
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+pub use linux::{Clipboard, open_source, staging_directory};

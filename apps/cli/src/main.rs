@@ -26,6 +26,12 @@ fn run() -> Result<()> {
     let command = args.next();
     match command.as_deref().and_then(|arg| arg.to_str()) {
         Some("status") if args.next().is_none() => {}
+        Some("connect") if args.next().is_none() => {
+            return desktop_command(unikvm_protocol::tray::Command::Connect);
+        }
+        Some("disconnect") if args.next().is_none() => {
+            return desktop_command(unikvm_protocol::tray::Command::Disconnect);
+        }
         Some("clipboard") if args.next().is_none() => return clipboard::open(false),
         #[cfg(any(target_os = "windows", target_os = "macos"))]
         Some("drag-receive") => return file_drop::receive(args),
@@ -78,4 +84,23 @@ async fn read_status() -> Result<Status> {
     })
     .await
     .context("local agent status timed out")?
+}
+
+fn desktop_command(command: unikvm_protocol::tray::Command) -> Result<()> {
+    let endpoint = Endpoint::for_current_user().context("locate local agent endpoint")?;
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?
+        .block_on(async {
+            timeout(STATUS_TIMEOUT, async {
+                let mut stream = endpoint.connect().await.context("connect to local agent")?;
+                anyhow::ensure!(
+                    unikvm_protocol::local::tray_command(&mut stream, command).await?,
+                    "agent rejected the command in its current state"
+                );
+                Ok::<_, anyhow::Error>(())
+            })
+            .await
+            .context("local agent command timed out")?
+        })
 }

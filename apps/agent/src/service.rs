@@ -143,7 +143,7 @@ async fn generation(
         .as_ref()
         .map(|input| crate::input::Control::new(input, Some(&endpoint), config.diagnostics))
         .transpose()?;
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
     let paste = config
         .clipboard
         .as_ref()
@@ -162,7 +162,7 @@ async fn generation(
                 local.offer.clone(),
                 decisions,
                 diagnostics,
-                #[cfg(any(target_os = "windows", target_os = "macos"))]
+                #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
                 (paste.clone(), local.desktop.clone(), pins),
             )
         })
@@ -204,9 +204,17 @@ async fn generation(
             if let Some(control) = control {
                 let result = control
                     .run(
-                        #[cfg(any(target_os = "windows", target_os = "macos"))]
+                        #[cfg(any(
+                            target_os = "windows",
+                            target_os = "macos",
+                            target_os = "linux"
+                        ))]
                         paste.clone(),
-                        #[cfg(any(target_os = "windows", target_os = "macos"))]
+                        #[cfg(any(
+                            target_os = "windows",
+                            target_os = "macos",
+                            target_os = "linux"
+                        ))]
                         local.desktop.clone(),
                     )
                     .await;
@@ -214,7 +222,7 @@ async fn generation(
                     warn!(%error, "input control stopped");
                 }
             }
-            #[cfg(any(target_os = "windows", target_os = "macos"))]
+            #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
             let _monitor = paste.and_then(|requests| {
                 unikvm_platform::input::Capture::for_paste(requests)
                     .inspect_err(|error| warn!(%error, "clipboard paste shortcut unavailable"))
@@ -230,11 +238,11 @@ async fn generation(
     };
     local.desktop.finish_transfers();
     let _ = stop.send(());
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
     if let Some(worker) = clipboard {
         worker.stop().await;
     }
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     let _ = clipboard;
     if let Some(result) = ended {
         result.context("join peer transport task")?;
@@ -328,7 +336,7 @@ async fn serve(
             (
                 |command| local.command(command, &exit),
                 |drop_command| {
-                    #[cfg(any(target_os = "windows", target_os = "macos"))]
+                    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
                     if let file_drop::Command::Start {
                         ref path,
                         observed_ms,
@@ -352,7 +360,7 @@ async fn serve(
                         }
                         return file_drop::Reply::Unavailable;
                     }
-                    #[cfg(any(target_os = "windows", target_os = "macos"))]
+                    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
                     if *local.requested.borrow() == Requested::Online {
                         return local.desktop.file_drop.command(drop_command);
                     }

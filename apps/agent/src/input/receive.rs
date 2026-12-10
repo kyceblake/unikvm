@@ -349,7 +349,7 @@ async fn inject(
     let mut timings = options
         .diagnostics
         .then(|| Latencies::new("receive_to_native_post"));
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     sink.set_post_diagnostics(options.diagnostics);
     let mut motion_received: Option<ReceivedSample> = None;
     let mut was_locked = sink.is_locked_receiver();
@@ -522,7 +522,7 @@ fn record_post(
     sample: Option<(ReceivedSample, Instant)>,
 ) {
     if let (Some(timings), Some((sample, posting))) = (timings, sample) {
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         let native = sink.take_post_timing();
         #[cfg(target_os = "windows")]
         let native = {

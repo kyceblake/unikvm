@@ -1,3 +1,4 @@
+#[cfg(any(not(target_os = "linux"), test))]
 use std::io;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
@@ -49,6 +50,7 @@ impl PasteRequests {
     }
 
     /// Call only for a paste key down. The system sequence is read without holding the lock.
+    #[cfg(any(not(target_os = "linux"), test))]
     pub(crate) fn intercept(&self, current_sequence: impl FnOnce() -> io::Result<u64>) -> bool {
         let Some(candidate) = self.0.try_lock().ok().and_then(|offer| *offer) else {
             return false;

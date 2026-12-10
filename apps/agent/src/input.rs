@@ -3,11 +3,11 @@ use tokio::sync::watch;
 use unikvm_config::{InputConfig, InputMode, PeerSide};
 use unikvm_network::{PeerEndpoint, identity::Fingerprint};
 
-#[cfg(any(target_os = "macos", target_os = "windows"))]
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 mod receive;
-#[cfg(any(target_os = "macos", target_os = "windows"))]
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 mod send;
-#[cfg(any(target_os = "macos", target_os = "windows"))]
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 mod timing;
 
 pub struct Control {
@@ -26,8 +26,18 @@ impl Control {
         endpoint: Option<&PeerEndpoint>,
         diagnostics: bool,
     ) -> Result<Self> {
-        if !cfg!(any(target_os = "windows", target_os = "macos")) {
-            bail!("input sharing is available on Windows and macOS");
+        if !cfg!(any(
+            target_os = "windows",
+            target_os = "macos",
+            target_os = "linux"
+        )) {
+            bail!("input sharing requires macOS, Windows, or Hyprland Wayland on Linux");
+        }
+        #[cfg(target_os = "linux")]
+        if config.file_drag || config.allow_locked_receive || config.peer_side.is_none() {
+            bail!(
+                "Hyprland input supports unlocked keyboard and mouse sharing only; set peer_side and disable file_drag and allow_locked_receive on Linux"
+            );
         }
         let peer = config.peer_fingerprint.parse()?;
         let connections = endpoint
@@ -44,7 +54,7 @@ impl Control {
         })
     }
 
-    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
     pub async fn run(
         self,
         paste: Option<unikvm_platform::clipboard::PasteRequests>,
@@ -98,6 +108,11 @@ impl Control {
             info!("locked-desktop reception enabled for configured input peer");
         }
         if allow_send {
+            #[cfg(target_os = "linux")]
+            info!(
+                "input ready: cross the configured edge to send; Ctrl+Shift+F10 returns while sending; configure a Hyprland binding to unikvm disconnect for local takeover while receiving"
+            );
+            #[cfg(not(target_os = "linux"))]
             info!(
                 "input ready: Ctrl+Shift+F9 sends to the peer and Ctrl+Shift+F10 returns locally"
             );
@@ -144,7 +159,7 @@ impl Control {
         }
     }
 
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     pub async fn run(self) -> Result<()> {
         let _ = (
             self.connections,
@@ -155,23 +170,23 @@ impl Control {
             self.file_drag,
             self.diagnostics,
         );
-        bail!("input sharing is available on Windows and macOS")
+        bail!("input sharing requires macOS, Windows, or Hyprland Wayland on Linux")
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "windows", test))]
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux", test))]
 use {
     std::cell::Cell,
     unikvm_core::focus::{ControlSession, FocusEvent, FocusState},
 };
 
-#[cfg(any(target_os = "macos", target_os = "windows", test))]
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux", test))]
 struct Focus<'a> {
     state: &'a Cell<FocusState>,
     session: ControlSession,
 }
 
-#[cfg(any(target_os = "macos", target_os = "windows", test))]
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux", test))]
 impl<'a> Focus<'a> {
     fn reserve(
         state: &'a Cell<FocusState>,
@@ -194,7 +209,7 @@ impl<'a> Focus<'a> {
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "windows", test))]
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux", test))]
 impl Drop for Focus<'_> {
     fn drop(&mut self) {
         self.transition(FocusEvent::EndSession(self.session));

@@ -1,4 +1,4 @@
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
 use {
     tokio::sync::{mpsc, watch},
     unikvm_config::ClipboardConfig,
@@ -6,7 +6,7 @@ use {
     unikvm_protocol::local::{Approval, ApprovalDecision, ClipboardStatus},
 };
 
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
 pub fn start(
     _: &ClipboardConfig,
     _: Option<&PeerEndpoint>,
@@ -18,11 +18,11 @@ pub fn start(
     anyhow::bail!("clipboard sharing is available on Windows and macOS");
 }
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 mod approval;
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 mod staging;
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 mod sync;
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 pub use sync::start;
