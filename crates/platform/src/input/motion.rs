@@ -3,6 +3,8 @@ use std::time::{Duration, Instant};
 
 use unikvm_core::input::PointerMotion;
 
+#[cfg(target_os = "linux")]
+use super::linux_motion::{FrameTimer, PointerDisplay};
 #[cfg(target_os = "macos")]
 use super::macos_motion::{FrameTimer, PointerDisplay};
 #[cfg(target_os = "windows")]

@@ -9,6 +9,8 @@ use unikvm_platform::credential;
 
 pub(super) const USAGE: &str = "Usage:
   unikvm status
+  unikvm connect
+  unikvm disconnect
   unikvm tray
   unikvm clipboard
   unikvm drag-receive [--left | --right] (Windows preview)

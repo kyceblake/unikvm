@@ -1,10 +1,11 @@
-use std::{
-    io,
-    time::{Duration, Instant},
-};
+use std::io;
+#[cfg(not(target_os = "linux"))]
+use std::time::{Duration, Instant};
 
 use unikvm_core::geometry::{DisplayRect, Edge, Point};
 
+#[cfg(target_os = "linux")]
+use super::linux_edge as native;
 #[cfg(target_os = "macos")]
 use super::macos_edge as native;
 #[cfg(target_os = "windows")]
@@ -65,11 +66,13 @@ impl EdgeLayout {
     }
 }
 
+#[cfg(not(target_os = "linux"))]
 pub(super) struct EdgeTrigger {
     pub layout: EdgeLayout,
     last: Option<Instant>,
 }
 
+#[cfg(not(target_os = "linux"))]
 impl EdgeTrigger {
     pub(super) fn new(layout: EdgeLayout) -> Self {
         Self { layout, last: None }

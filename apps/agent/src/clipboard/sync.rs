@@ -77,6 +77,11 @@ pub fn start(
         &[Fingerprint],
     ),
 ) -> Result<Worker> {
+    #[cfg(target_os = "linux")]
+    anyhow::ensure!(
+        !config.files,
+        "Hyprland clipboard supports text only; disable clipboard.files on Linux"
+    );
     let endpoint = endpoint.context("clipboard sharing requires a network endpoint")?;
     let peers = config
         .peers()
@@ -1258,7 +1263,12 @@ mod tests {
             let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
             Outgoing {
                 id,
-                prepared: Some(Prepared::new(Content::Files(vec![fixture]), open_source).unwrap()),
+                prepared: Some(
+                    Prepared::new(Content::Files(vec![fixture]), |path| {
+                        std::fs::File::open(path)
+                    })
+                    .unwrap(),
+                ),
                 deadline: now + FILE_OFFER,
                 awaiting_request: true,
                 transfer: None,

@@ -10,6 +10,8 @@ use tokio::sync::{mpsc, watch};
 use unikvm_core::input::{ButtonState, InputEvent};
 
 use super::EdgeLayout;
+#[cfg(target_os = "linux")]
+use super::linux_capture::run_monitor;
 #[cfg(target_os = "macos")]
 use super::macos_capture::run_tap as run_monitor;
 #[cfg(target_os = "macos")]
@@ -33,12 +35,14 @@ pub(super) struct MonitorOptions {
     pub keyboard_only: bool,
 }
 
+#[cfg(not(target_os = "linux"))]
 #[derive(Default)]
 pub(super) struct PasteShortcut {
     requests: Option<PasteRequests>,
     held: [Option<u16>; 2],
 }
 
+#[cfg(not(target_os = "linux"))]
 impl PasteShortcut {
     pub fn new(requests: Option<PasteRequests>) -> Self {
         Self {
@@ -95,6 +99,7 @@ pub struct Shortcut {
 }
 
 #[derive(Clone, Copy)]
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 pub(super) enum Command {
     ReturnDrag {
         height: u16,
@@ -205,8 +210,12 @@ impl Capture {
     }
 
     pub fn drag_height(&self, side: unikvm_core::geometry::Edge) -> Option<u16> {
+        #[cfg(target_os = "linux")]
+        let _ = side;
         #[cfg(target_os = "macos")]
         return super::macos_capture::drag_height(side);
+        #[cfg(target_os = "linux")]
+        return None;
         #[cfg(target_os = "windows")]
         return super::windows::drag_height(EdgeLayout::primary(side).ok()?);
     }
@@ -215,7 +224,7 @@ impl Capture {
         #[cfg(target_os = "windows")]
         return self.shortcuts.borrow().primary_drag
             && super::windows::check_input_desktop().is_ok();
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
         false
     }
 
@@ -299,9 +308,11 @@ impl CaptureControl {
     }
 }
 
+#[cfg(not(target_os = "linux"))]
 #[derive(Default)]
 pub(super) struct IdleCursor(Option<IdleCursorGuard>);
 
+#[cfg(not(target_os = "linux"))]
 impl IdleCursor {
     pub(super) fn update(
         &mut self,
@@ -346,6 +357,7 @@ pub(super) fn request_start(signals: &watch::Sender<Shortcut>, edge_height: Opti
     });
 }
 
+#[cfg(any(not(target_os = "linux"), test))]
 #[derive(Default)]
 pub(super) struct PhysicalMotion {
     x: i32,
@@ -353,6 +365,7 @@ pub(super) struct PhysicalMotion {
     last: Option<Instant>,
 }
 
+#[cfg(any(not(target_os = "linux"), test))]
 impl PhysicalMotion {
     pub(super) fn update(&mut self, dx: i32, dy: i32, now: Instant) -> bool {
         if dx == 0 && dy == 0 {
@@ -377,10 +390,12 @@ impl PhysicalMotion {
     }
 }
 
+#[cfg(not(target_os = "linux"))]
 pub(super) fn activity(signals: &watch::Sender<Shortcut>) {
     signals.send_modify(|signal| signal.activity = signal.activity.wrapping_add(1));
 }
 
+#[cfg(not(target_os = "linux"))]
 pub(super) fn drag_input(signals: &watch::Sender<Shortcut>) {
     signals.send_modify(|signal| signal.drag_epoch = signal.drag_epoch.wrapping_add(1));
 }

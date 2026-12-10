@@ -2,16 +2,16 @@ use anyhow::Result;
 use tokio::sync::{broadcast, watch};
 use unikvm_config::Config;
 use unikvm_network::identity::Fingerprint;
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 use unikvm_protocol::tray::Transfer;
 use unikvm_protocol::tray::{Connection, Peer, Phase, View};
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 mod file_drop;
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 pub(crate) use file_drop::{Drag, NativeDrops};
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 #[derive(Clone)]
 pub(crate) struct OutboundDrag {
     pub route: Drag,
@@ -22,11 +22,11 @@ pub(crate) struct OutboundDrag {
 pub struct Desktop {
     pub view: watch::Sender<View>,
     pub cancels: broadcast::Sender<u64>,
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
     pub file_drop: NativeDrops,
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
     pub drag_offers: broadcast::Sender<OutboundDrag>,
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
     pub drag_starts: broadcast::Sender<std::path::PathBuf>,
 }
 
@@ -52,11 +52,11 @@ impl Desktop {
             Self {
                 view: watch::channel(view).0,
                 cancels: broadcast::channel(4).0,
-                #[cfg(any(target_os = "windows", target_os = "macos"))]
+                #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
                 file_drop: NativeDrops::default(),
-                #[cfg(any(target_os = "windows", target_os = "macos"))]
+                #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
                 drag_offers: broadcast::channel(2).0,
-                #[cfg(any(target_os = "windows", target_os = "macos"))]
+                #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
                 drag_starts: broadcast::channel(2).0,
             },
             pins,
@@ -73,7 +73,7 @@ impl Desktop {
             && self.cancels.send(id).is_ok()
     }
 
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
     pub fn transfer(&self, direction: usize, transfer: Transfer) {
         self.view
             .send_modify(|view| view.transfers[direction] = Some(transfer));
@@ -89,7 +89,7 @@ impl Desktop {
         });
     }
 
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
     pub fn update_transfer(&self, direction: usize, id: u64, update: impl FnOnce(&mut Transfer)) {
         self.view.send_modify(|view| {
             if let Some(transfer) = view.transfers[direction]
@@ -102,11 +102,12 @@ impl Desktop {
     }
 }
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 pub struct Helper(std::process::Child);
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 impl Helper {
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     pub fn start() -> std::io::Result<Self> {
         Self::launch(&["tray", "--agent"]).map(Self)
     }
@@ -139,6 +140,7 @@ impl Helper {
         Self::launch(&["drag-source", side]).map(Self)
     }
 
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
     pub async fn stop(mut self) {
         let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(2);
         while tokio::time::Instant::now() < deadline {
@@ -151,7 +153,7 @@ impl Helper {
     }
 }
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 impl Drop for Helper {
     fn drop(&mut self) {
         if self.0.try_wait().ok().flatten().is_none() {
@@ -161,7 +163,10 @@ impl Drop for Helper {
     }
 }
 
-#[cfg(all(test, any(target_os = "windows", target_os = "macos")))]
+#[cfg(all(
+    test,
+    any(target_os = "windows", target_os = "macos", target_os = "linux")
+))]
 mod tests {
     use super::*;
 

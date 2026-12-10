@@ -41,3 +41,19 @@ The Windows native drop preview takes an existing, single-file offer from the sa
 On macOS, AppKit supplies the local destination URL through its file promise. The helper requests the verified staging path after the native drop and publishes a complete copy in the coordinated destination without replacing an existing file. The remote offer carries only the source filename and size for the promise. The receiving clipboard stays intact.
 
 The Windows sender uses the same authorization and grant sequence. The Explorer edge helper reads only the local file reference from OLE and declines the local drop. A physical button or key transition invalidates a pending handoff. Once the pinned receiver grants control, the Windows monitor uses tagged Escape events to end the original Explorer drag and captures the eventual button release.
+
+### Hyprland session boundary
+
+The Linux backend requires compositor lock-notify and stops native capture,
+input reception and clipboard access when locked, disconnected or after an
+output-layout change. It runs as the desktop user, uses Wayland virtual input and
+an edge layer surface, and never opens `/dev/input` or `/dev/uinput`. Linux locked
+reception, file transfers and file drags are rejected explicitly. Text is bounded
+to 64 KiB; supported privacy MIME markers and imported-selection markers prevent
+ordinary sensitive-offer sharing and clipboard echoes.
+
+Wayland does not provide global physical-input observation to an ordinary client.
+While Linux receives input, a compositor binding to `unikvm disconnect` is the
+emergency local takeover path. During edge capture Ctrl+Shift+F10, lease expiry,
+queue overflow, compositor failure and shutdown release capture. Configure and
+test that compositor binding before using the pair. See [Hyprland setup](linux-wayland.md).

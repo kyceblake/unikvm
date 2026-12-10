@@ -90,6 +90,15 @@ tokio.workspace = true
 unikvm-protocol = { workspace = true, optional = true }
 zeroize.workspace = true
 
+[target.'cfg(target_os = "linux")'.dependencies]
+unikvm-core.workspace = true
+wayland-client.workspace = true
+wayland-protocols.workspace = true
+wayland-protocols-wlr.workspace = true
+wayland-protocols-misc.workspace = true
+wayland-scanner.workspace = true
+xkbcommon.workspace = true
+
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = { workspace = true, optional = true }
 core-foundation.workspace = true
@@ -102,7 +111,7 @@ objc2-foundation = { workspace = true, features = ["std", "NSArray", "NSData", "
 unikvm-core.workspace = true
 
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
-rustix = { workspace = true, features = ["fs", "process"] }
+rustix = { workspace = true, features = ["fs", "process", "event", "pipe"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 image = { workspace = true, features = ["bmp", "png"] }
